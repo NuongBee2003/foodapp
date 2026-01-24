@@ -11,13 +11,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.foodapp.databinding.ItemCartBinding;
 import com.example.foodapp.listener.CartListener;
+import com.example.foodapp.manager.CartManager;
 import com.example.foodapp.model.Cart;
 import com.example.foodapp.model.MealDetail;
 import com.example.foodapp.untils.Utils;
 
 import java.util.List;
-
-import io.paperdb.Paper;
 
 public class CartAdapter extends RecyclerView.Adapter<CartAdapter.MyViewHodel>{
 
@@ -69,17 +68,13 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.MyViewHodel>{
     }
 
     private void subtocard(int adapterPosition) {
-        if(Utils.cartList.get(adapterPosition).getAmount()==1){
-            Utils.cartList.remove(adapterPosition);
-        }else {
-            Utils.cartList.get(adapterPosition).setAmount(Utils.cartList.get(adapterPosition).getAmount() -1);
-        }
-        Paper.book().write(userid+"cart",Utils.cartList);
+        int currentAmount = list.get(adapterPosition).getAmount();
+        CartManager.getInstance().updateQuantity(userid, adapterPosition, currentAmount - 1);
     }
 
     private void addtocart(int adapterPosition) {
-        Utils.cartList.get(adapterPosition).setAmount(Utils.cartList.get(adapterPosition).getAmount() +1);
-        Paper.book().write(userid+"cart",Utils.cartList);
+        int currentAmount = list.get(adapterPosition).getAmount();
+        CartManager.getInstance().updateQuantity(userid, adapterPosition, currentAmount + 1);
     }
 
     @Override

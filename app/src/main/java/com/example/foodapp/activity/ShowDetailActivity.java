@@ -15,6 +15,7 @@ import android.widget.Toast;
 import com.bumptech.glide.Glide;
 import com.example.foodapp.R;
 import com.example.foodapp.databinding.ActivityShowDetailBinding;
+import com.example.foodapp.manager.CartManager;
 import com.example.foodapp.model.Cart;
 import com.example.foodapp.model.MealDetail;
 import com.example.foodapp.retrofit.ResponseMealDetail;
@@ -53,28 +54,22 @@ public class ShowDetailActivity extends AppCompatActivity {
     }
 
     private void showData(int id) {
-
-        if(Paper.book().read(userid+"cart")!=null){
-            List<Cart> mlist =Paper.book().read(userid+"cart");
-            Utils.cartList = mlist;
-        }
-//
-        if(Utils.cartList!=null) {
-            if (Utils.cartList.size() > 0) {
-                boolean found = false;
-                for (int i = 0; i < Utils.cartList.size(); i++) {
-                    if (Utils.cartList.get(i).getMealDetail().getId() == id && Utils.cartList.get(i).getAmount() > 0) {
-                        binding.tvCount.setText(Utils.cartList.get(i).getAmount()+"");
-                        found = true;
-                        break;
-                    }
+        List<Cart> cartList = CartManager.getInstance().getCart(userid);
+        if (cartList != null) {
+            boolean found = false;
+            for (Cart c : cartList) {
+                if (c.getMealDetail().getId() == id) {
+                    binding.tvCount.setText(c.getAmount() + "");
+                    amount = c.getAmount();
+                    found = true;
+                    break;
                 }
-                if (!found) {
-                    binding.tvCount.setText(amount+"");
-                }
-            }else{
-                binding.tvCount.setText(amount+"");
             }
+            if (!found) {
+                binding.tvCount.setText(amount + "");
+            }
+        } else {
+            binding.tvCount.setText(amount + "");
         }
     }
 
@@ -104,35 +99,24 @@ public class ShowDetailActivity extends AppCompatActivity {
     }
 
     private void addToCard(int amount) {
-        if (Utils.cartList == null) {
-            Utils.cartList = new ArrayList<>();
+        // Ensure amount is up to date from UI if 0 passed, though 'amount' var should track it.
+        // The original logic re-read from textview in the 'else' branch.
+        if (amount == 0) {
+             try {
+                 amount = Integer.parseInt(binding.tvCount.getText().toString());
+             } catch (NumberFormatException e) {
+                 amount = 0;
+             }
         }
-        boolean checkExit = false;
-        int n=0;
-        if(Utils.cartList.size()>0){
-            for (int i = 0; i< Utils.cartList.size(); i++){
-                if(Utils.cartList.get(i).getMealDetail().getId() == mealDetail.getId()){
-                    checkExit = true;
-                    n = i;
-                    break;
-                }
-            }
+
+        if(amount == 0){
+            Toast.makeText(this,"Please choose amount",Toast.LENGTH_SHORT).show();
+            return;
         }
-        if(checkExit){
-            Utils.cartList.get(n).setAmount(amount);
-        }else{
-            amount = Integer.parseInt(binding.tvCount.getText().toString());
-            if(amount == 0){
-                Toast.makeText(this,"Please choose amount",Toast.LENGTH_SHORT).show();
-                return;
-            }
-            Cart cart = new Cart();
-            cart.setMealDetail(mealDetail);
-            cart.setAmount(amount);
-            Utils.cartList.add(cart);
-        }
+
+        CartManager.getInstance().addToCart(userid, mealDetail, amount);
+
         Toast.makeText(this,"Add to card success",Toast.LENGTH_SHORT).show();
-        Paper.book().write(userid+"cart", Utils.cartList);
         setResult(Activity.RESULT_OK,intent);
         finish();
     }
