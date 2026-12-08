@@ -16,6 +16,5 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Utils {
-    public  static List<Cart> cartList= new ArrayList<>();
-
+    // public  static List<Cart> cartList= new ArrayList<>();
 }

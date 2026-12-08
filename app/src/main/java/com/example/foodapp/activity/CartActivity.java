@@ -25,6 +25,7 @@ import android.view.View;
 import com.example.foodapp.R;
 import com.example.foodapp.adapter.CartAdapter;
 import com.example.foodapp.databinding.ActivityCartBinding;
+import com.example.foodapp.manager.CartManager;
 import com.example.foodapp.model.Cart;
 import com.example.foodapp.model.MessModel;
 import com.example.foodapp.untils.Utils;
@@ -77,8 +78,7 @@ public class CartActivity extends AppCompatActivity {
                 Intent home = new Intent(CartActivity.this,MainActivity.class);
                 startActivity(home);
                 //TotalPrice();
-                Utils.cartList.clear();
-                Paper.book().delete(userid+"cart");
+                CartManager.getInstance().clearCart(userid);
                 finish();
             }
         });
@@ -87,7 +87,7 @@ public class CartActivity extends AppCompatActivity {
         binding.btnThanhtoan.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String cart = new Gson().toJson(Utils.cartList);
+                String cart = new Gson().toJson(CartManager.getInstance().getCart(userid));
                 Log.d("logg",cart);
                 cartViewModel.checkOut(userid,item,price,cart);
                 pushNotification();
@@ -134,25 +134,21 @@ public class CartActivity extends AppCompatActivity {
     }
 
     private void updatacart() {
-        if(Utils.cartList!=null){
-            List<Cart> cartList = Paper.book().read(userid+"cart");
-            Utils.cartList = cartList;
-            cartAdapter = new CartAdapter(Utils.cartList,this,() -> {
-                TotalPrice();
-            },userid);
-            binding.rcvCart.setAdapter(cartAdapter);
-        }
+        List<Cart> cartList = CartManager.getInstance().getCart(userid);
+        cartAdapter = new CartAdapter(cartList,this,() -> {
+            TotalPrice();
+        },userid);
+        binding.rcvCart.setAdapter(cartAdapter);
     }
 
     private void TotalPrice() {
         item =0;
         price = 0.0;
-        if(Utils.cartList!=null){
-            for(int i=0;i<Utils.cartList.size();i++){
-                item += Utils.cartList.get(i).getAmount();
-            }
-            for(int i =0;i<Utils.cartList.size();i++){
-                price+= Utils.cartList.get(i).getAmount() * Utils.cartList.get(i).getMealDetail().getPrice();
+        List<Cart> cartList = CartManager.getInstance().getCart(userid);
+        if(cartList!=null){
+            for(Cart cart : cartList){
+                item += cart.getAmount();
+                price += cart.getAmount() * cart.getMealDetail().getPrice();
             }
         }
 
